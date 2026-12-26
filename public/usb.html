@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>DrainWatch · USB 实机测试</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f6;color:#123747;font:15px/1.55 Arial,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#0b3040;color:white}main,nav{margin:auto;width:min(1120px,94%)}nav,.row,.buttons,.split{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav,.split{justify-content:space-between}nav{padding:16px 0}strong{font-size:22px}nav span{color:#9be2d6}
+h1,h2,p{margin:0}h1{font-size:26px;margin:20px 0 12px}h2{font-size:17px}small,.hint{color:#506977;font-size:14px}button,input,select{background:#fff;border:1px solid #bbced4;cursor:pointer;color:#153b4a;padding:9px 13px;border-radius:7px;font:inherit}
+input{width:110px;cursor:text}button:hover,#connect{background:#086b67;color:#fff;border-color:#086b67}button:disabled{opacity:.55;cursor:default}label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel{background:white;border:1px solid #dae5e8;border-radius:12px;padding:18px;margin-bottom:14px}.hint{margin-top:10px}
+#note{background:#e8f2fa;border-left:4px solid #5088aa;padding:12px 16px;margin-bottom:14px;border-radius:5px;overflow-wrap:anywhere}
+#note.good{background:#daf3ec;border-color:#007867}#note.bad{background:#fff0d6;border-color:#b46310}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.value{display:block;font-size:29px;line-height:1.3;margin:7px 0}.metric{font-weight:600;color:#446373}
+#raw{background:#092b3b;color:#cdf3ef;padding:14px;overflow-wrap:anywhere;white-space:pre-wrap;font:14px/1.5 monospace;border-radius:8px;height:154px;overflow:auto;margin:12px 0 0;user-select:text}
+#status{overflow-wrap:anywhere;color:#086b67}#status.critical{color:#a31c33}
+#chart{display:block;width:100%;height:180px;margin-top:12px}summary{cursor:pointer;color:#056761}details p{margin:10px 0}footer{margin:20px auto;color:#506977}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr;gap:8px}.panel{padding:13px}.value{font-size:22px}.row{gap:9px}nav span{font-size:13px}}
+#remember{background:#096762;color:#fff}#feedback{color:#075950;font-weight:bold}#driver{color:#00675e}#mute{border:0;background:#ae233b;color:white;font-weight:700;padding:10px 19px}#mute:disabled{background:#e4eaed;color:#526977;opacity:1}#muteInfo{font-size:14px;color:#526977}</style>
+<header><nav><strong>DrainWatch</strong><span id="mode">USB 串口 · 未连接</span></nav></header>
+<main>
+<h1>NodeMCU 实机测试</h1>
+<section class="panel">
+<div class="row"><button id="connect">连接 USB 设备</button>
+<label>波特率 <select id="baud"><option>115200</option><option>9600</option><option>74880</option><option>57600</option><option>38400</option><option>19200</option><option>4800</option><option>230400</option></select></label>
+<label>探头到槽底 <input id="height" type="number" min="2" max="400" step="0.1" placeholder="可选"> cm</label>
+<button id="save" disabled>导出 CSV</button></div>
+<p class="hint">先关闭 Arduino 串口监视器和其他串口软件，再选择 CH340、CP210x 或对应的 USB 串口。部分开发板连接时会自动复位并短鸣。</p>
+</section>
+<div id="install" class="panel"><b>串口只有一个数字？</b> 如果原程序只输出一项，可以 <a href="Flash.html">打开全参数 USB 固件烧录页</a>。先断开串口。烧录会覆盖原程序。</div>
+<div class="panel row"><button id="mute" disabled>手动关闭警报</button><span id="muteInfo" role="status">仅停止本次蜂鸣器，保留监测。水位恢复后下次报警会自动启用。</span></div>
+<div id="note" role="status">等待授权。串口读数保存在本页。试音和保存按钮会发送指令到开发板。</div>
+<section class="panel" id="buzzPanel">
+<div class="split"><h2>蜂鸣器试音 · D2</h2><b id="driver">等待 USB 固件</b></div>
+<p class="hint" style="margin:7px 0 12px">USB v3 可在自动报警开启时试音。每次试音短暂接管 D2，先静音 0.5 秒、试响 1.8 秒、再静音 0.5 秒，随后恢复自动控制。仅用于台架测试。</p>
+<div class="row"><button disabled data-trial="P">脉冲试音 · 2 kHz</button><button disabled data-trial="L">低电平试音</button><button disabled data-trial="H">高电平试音</button><button id="remember" disabled class="saveMode">保存刚才的模式</button></div>
+<p id="feedback" class="hint" role="status">先连接开发板。如果仍显示 v2，请烧录本页 v3 固件。</p>
+</section>
+<section class="grid">
+<div class="panel"><div class="metric">探头距离</div><b class="value" id="distance">—</b><small>HC-SR04</small></div>
+<div class="panel"><div class="metric">水位</div><b class="value" id="level">—</b><small id="basis">等待设备数据</small></div>
+<div class="panel"><div class="metric">雨板湿润度</div><b class="value" id="rain">—</b><small id="plate">A0 · —</small></div>
+<div class="panel"><div class="metric">排水口</div><b class="value" id="drain">—</b><small id="ir">D1 · —</small></div>
+</section>
+<section class="panel split"><h2 id="status">设备状态 · —</h2><span id="alarm">自动报警 · —</span><small id="time">尚无读数</small></section>
+<section class="panel"><div class="split"><h2>串口原始输出</h2><small id="count">0 字节 · 0 条读数</small><div class="buttons"><button id="pause">暂停滚动</button><button id="clear">清空输出</button></div></div>
+<p id="coverage" class="hint">等待串口字段…</p>
+<pre id="raw" aria-label="原始串口数据">等待 USB 数据…</pre>
+<p class="hint">如只看到乱码，检查固件的 Serial.begin(...)，断开后切换波特率再连接。原始输出可能含敏感信息，分享前请遮盖密码或密钥。</p></section>
+<section class="panel"><div class="split"><h2>最近 120 条测距与水位记录</h2><small><b style="color:#007d72">● 探头距离</b>　<b style="color:#345ac5">● 水位</b>　单位 cm</small></div><canvas id="chart"></canvas></section>
+<details class="panel"><summary>没有设备、没有数据或只显示原始文字？</summary>
+<p>用插着开发板的电脑上的桌面版 Chrome 或 Edge 打开本页。内置浏览器可能不支持 Web Serial。没有串口时，换一根能传数据的 USB 线并检查 CH340 / CP210x 驱动。</p>
+<p>串口已开但没有数据时，可以按一下板上的 RST 观察启动日志。若固件没有用 Serial.print 输出读数，USB 供电本身无法提供传感器数据。USB v3 支持独立试音。</p>
+<p>支持 DrainWatch 的逐行 JSON，以及常见的带字段名文本，如 distance_cm、water_level_cm、rain_intensity、is_raining、drain_blocked、IR、rain_adc、status 和 alarm。字段超过 12 秒没有更新就显示为 —。设备未上报水位时，可输入实际安装高度，用本次距离估算。没有标定值时不估算。</p>
+<p>图表和 CSV 以每次收到的记录为准，空白表示该条没有相应字段。换设备重新连接会清空上次的记录，请先导出。蜂鸣器仅显示固件上报的控制状态，实际是否响起需现场确认。</p>
+</details>
+<footer>USB 直读 · 不上传云端 · 本页没有模拟数据</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const say=(msg,kind='')=>{$('note').textContent=msg;$('note').className=kind};
+const fields=['seq','height_cm','raw_value','ir_raw','distance_cm','water_level_cm','rain_intensity','rain_adc','is_raining','drain_blocked','status','alarm','buzzer_mode','d2_drive','test_mode','usb_version','muted'];
+const num=x=>{if(typeof x==='number')return x;if(typeof x!=='string')return null;
+ const m=x.trim().match(/^(-?\d+(?:\.\d+)?)\s*(?:cm|%|厘米)?$/i);return m?Number(m[1]):null};
+function flag(v){
+ if(typeof v==='boolean')return v;
+ const s=String(v).trim().toLowerCase();
+ if(['true','yes','1','on','blocked','wet','raining','堵塞','下雨','开启'].includes(s))return true;
+ if(['false','no','0','off','clear','dry','畅通','无雨','关闭'].includes(s))return false;
+}
+function parse(line){
+ let data={},obj;
+ const a=line.indexOf('{'),z=line.lastIndexOf('}');
+ if(a>=0&&z>a){try{obj=JSON.parse(line.slice(a,z+1))}catch{return null}}
+ if(obj&&typeof obj==='object'){
+  for(const [k,v] of Object.entries(obj))data[k.toLowerCase()]=v;
+ }else{
+  const re=/(?:^|[\s,;|\[\]，；])((?:distance|water[ _]?level|level)(?:[ _]?cm)?|gap|rain[ _]?(?:adc|raw|intensity)|rain|adc|a0|is[ _]?raining|drain[ _]?blocked|drain|ir(?:[ _]?(?:raw|out|value))?|alarm|buzzer|status|seq|距离|水位|降雨强度|雨滴|红外|排水口|状态|蜂鸣器)\s*[:=：]\s*([\w.\u4e00-\u9fff-]+)/gi;
+  for(const m of line.matchAll(re))data[m[1].toLowerCase().replaceAll(' ','_')]=m[2];
+  const st=line.match(/\b(FLOOD_CRITICAL|SENSOR_FAULT|WARNING|NORMAL|WATCH)\b/i);
+  if(st)data.status=st[1];
+ }
+ const single=line.match(/^(?:raw|row)\s*[:=：]?\s*(\d+)\s*$/i);
+ if(single)data.raw_value=single[1];
+ const v=(...keys)=>{for(const k of keys)if(Object.hasOwn(data,k))return data[k]};
+ const out={};
+ if(typeof data.muted==='boolean')out.muted=data.muted;
+ if(data.usb_version===3)out.usb_version=3;
+ if(['L','H','P'].includes(data.buzzer_mode))out.buzzer_mode=data.buzzer_mode;
+ if(['L','H','P','-'].includes(data.test_mode))out.test_mode=data.test_mode;
+ if(['HIGH','LOW','2kHz'].includes(data.d2_drive))out.d2_drive=data.d2_drive;
+ function value(name,max,...keys){
+  const raw=v(name,...keys),x=num(raw);
+  if(x!==null&&Number.isFinite(x)&&x>=0&&x<=max)out[name]=x;
+  else if(raw===null||raw==='null')out[name]=null;
+ }
+ value('raw_value',65535,'raw','row');
+ value('height_cm',1000);
+ value('ir_raw',1);
+ value('distance_cm',1000,'distance','distancecm','gap','距离');
+ value('water_level_cm',1000,'water_level','waterlevel','waterlevelcm','level','level_cm','水位');
+ value('rain_adc',65535,'rain_raw','adc','a0','雨滴');
+ value('rain_intensity',100,'rainintensity','降雨强度');
+ if(!('rain_intensity' in out)&&/rain\s*[:=]\s*[\d.]+\s*%/i.test(line))value('rain_intensity',100,'rain');
+ const ir=v('ir','ir_raw','ir_value','ir_out','红外'),blocked=v('drain_blocked','drainblocked','drain','排水口');
+ let b=flag(blocked);
+ if(b===undefined&&ir!==undefined)b=['1','high'].includes(String(ir).toLowerCase())?false:['0','low'].includes(String(ir).toLowerCase())?true:flag(ir);
+ if(b===undefined&&/\b(?:BLOCKED|CLEAR)\b/i.test(line)&&/\b(?:ir|drain)\b|红外|排水口/i.test(line))b=/\bBLOCKED\b/i.test(line);
+ if(b!==undefined)out.drain_blocked=b;
+ for(const [name,keys] of [['is_raining',['israining']],['alarm',['buzzer','蜂鸣器']]]){
+  const x=flag(v(name,...keys));if(x!==undefined)out[name]=x;
+ }
+ const st=String(v('status','状态')??'').toUpperCase();
+ if(/^(NORMAL|WATCH|WARNING|FLOOD_CRITICAL|SENSOR_FAULT|SAFE|CRITICAL|ALERT)$/.test(st))out.status=st;
+ if(!Object.keys(out).length)return null;
+ value('seq',4294967295);
+ const h=num($('height').value);
+ if(!('water_level_cm' in out)&&out.distance_cm!=null&&h>=2&&h<=400&&out.distance_cm<=h+2){
+  out.water_level_cm=+Math.max(0,h-out.distance_cm).toFixed(2);out.estimated=h;
+ }
+ return out;
+}
+let port,reader,stop=false,paused=false,connecting=false;
+let raw='',bytes=0,total=0,history=[],latest={},opened=0,diagnostic='';
+const stamp=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false});
+const set=(k,v)=>$(k).textContent=v;
+const drives={P:'脉冲 2 kHz',L:'低电平',H:'高电平'};
+const trials=[...document.querySelectorAll('[data-trial]')];
+let tested='',pending='',waitUntil=0,trialUntil=0,feedback='',v3=false;
+function resetBuzzer(){
+ tested=pending=feedback='';waitUntil=trialUntil=0;v3=false;muteUntil=0;muteError='';
+}
+let muteUntil=0,muteError='';
+$('mute').onclick=async()=>{
+ if($('mute').disabled||!port?.writable)return;
+ muteUntil=Date.now()+3000;muteError='';update();
+ let w;
+ try{
+  w=port.writable.getWriter();
+  await w.write(new TextEncoder().encode('DW:MUTE\n'));
+ }catch{muteUntil=0;muteError='发送失败，请检查 USB 连接，再试一次。'}
+ finally{w?.releaseLock();update()}
+};
+function buzzerUI(get,now){
+ const mode=get('buzzer_mode'),live=!!port&&!stop&&!!mode&&!!port.writable;
+ v3=live&&get('usb_version')===3;
+ if(pending&&now>waitUntil){pending='';feedback='未收到固件确认，请检查串口连接。'}
+ const testing=trialUntil>now||['H','L','P'].includes(get('test_mode'));
+ const muted=get('muted'),supported=live&&muted!==null;
+ if(muteUntil&&now>=muteUntil){muteUntil=0;muteError='未收到板子确认，请重试。'}
+ const ringing=get('alarm')===true;
+ const quiet=muted===true&&!testing;
+ const locked=!!pending||testing||!!muteUntil;
+ $('mute').disabled=!supported||!!muteUntil||(!testing&&(!ringing||quiet))||!!port?.writable?.locked;
+ set('mute',muteUntil?'正在关闭…':quiet?'本次已静音':'手动关闭警报');
+ set('muteInfo',!live?'连接 USB 设备后，报警时可关闭本次蜂鸣器。':!supported?'当前固件不支持手动关闭，请先断开串口并烧录 v3.1。':
+  muteUntil?'等待开发板确认…':muteError||(
+  quiet?'蜂鸣器已关闭，风险状态仍在监测。水位恢复后下次报警自动启用。':
+  testing?'点击可停止试音并关闭本次警报。':ringing?'仅关闭本次蜂鸣器，保留风险提示。':'当前未报警。下次报警时可手动关闭。'));
+ const ready=live&&(v3||get('alarm')===false);
+ const pin=get('d2_drive');
+ const active=testing?(get('test_mode')==='-'?tested:get('test_mode')):mode;
+ const pinText=pin==='2kHz'?'2 kHz 脉冲':pin==='LOW'?'低电平':pin==='HIGH'?'高电平':'—';
+ const standby=!testing&&(quiet||get('alarm')===false);
+ set('driver',live?'USB '+(supported?'v3.1':v3?'v3':'v2')+' · '+(testing?'试音':'报警')+'模式 '+(drives[active]||'—')+' ｜ D2 '+pinText+(standby?'（待机）':''):'等待 USB 固件');
+ for(const b of trials)b.disabled=!ready||locked;
+ $('remember').disabled=!live||!tested||locked;
+ set('remember',tested?'保存为'+drives[tested]:'保存刚才的模式');
+ const old='当前是 v2。报警期间无法试音，请先断开串口，再烧录本页 v3 固件。';
+ set('feedback',!live?'请连接开发板，等待 USB v3 数据。':
+  !ready?old:pending?'等待板子确认…':testing?'正在试音，请听实际蜂鸣器的声音。':
+  feedback||(v3?'试音已就绪。建议先点“脉冲试音 · 2 kHz”。':'当前是 v2。可在自动报警关闭时试音。'));
+}
+async function sendBuzzer(op,m){
+ if(!Object.hasOwn(drives,m)||pending||!port?.writable)return;
+ const request=op+':'+m;
+ pending=request;waitUntil=Date.now()+3500;
+ if(op==='TEST')tested='';
+ update();
+ let writer;
+ try{
+  writer=port.writable.getWriter();
+  await writer.write(new TextEncoder().encode('DW:'+request+'\n'));
+ }catch{pending='';feedback='发送失败，请重新连接开发板。'}
+ finally{writer?.releaseLock();update()}
+}
+for(const button of trials)button.onclick=()=>sendBuzzer('TEST',button.dataset.trial);
+$('remember').onclick=()=>sendBuzzer('SAVE',tested);
+function update(){
+ const now=Date.now(),last=history.at(-1);
+ const alive=!!port&&!stop;
+ const get=k=>alive&&latest[k]&&now-latest[k].t<=12000?latest[k].x:null;
+ buzzerUI(get,now);
+ const cm=x=>x==null?'—':x.toFixed(1)+' cm';
+ const d=get('distance_cm'),l=get('water_level_cm'),w=get('rain_intensity'),adc=get('rain_adc'),wet=get('is_raining'),b=get('drain_blocked'),st=get('status'),alarm=get('alarm');
+ const seen=k=>alive&&latest[k]&&now-latest[k].t<=12000;
+ const names={distance_cm:'距离',water_level_cm:'水位',rain_adc:'雨板 ADC',rain_intensity:'湿润度',is_raining:'降雨标记',drain_blocked:'堵塞',alarm:'蜂鸣器',status:'状态'};
+ const missing=Object.keys(names).filter(k=>!seen(k));
+ const recognized=Object.keys(names).filter(k=>seen(k)).map(k=>names[k]+(get(k)===null?'（无有效值）':latest[k].estimated&&k==='water_level_cm'?'（网页估算）':''));
+ const meta=[get('seq')!=null?'序号 '+get('seq'):'',get('height_cm')!=null?'固件高度 '+get('height_cm')+' cm':'',get('raw_value')!=null?'未标明来源的 RAW / ROW 值 '+get('raw_value'):''].filter(Boolean);
+ set('coverage',alive?[...meta,recognized.length?'已识别：'+recognized.join('、'):'',missing.length?'近 12 秒未识别：'+missing.map(k=>names[k]).join('、'):''].filter(Boolean).join(' ｜ '):'等待串口字段…');
+ set('distance',cm(d));set('level',cm(l));set('rain',w==null?'—':w+'%');
+ set('basis',l!=null?(latest.water_level_cm.estimated?'由高度 '+latest.water_level_cm.estimated+' cm 估算':'设备上报'):d!=null?'可填入安装高度':'等待设备数据');
+ set('plate','A0 · '+(adc??'—')+(wet==null?'':wet?' · 检测到雨水':' · 干燥'));
+ set('drain',b==null?'—':b?'堵塞':'畅通');set('ir','D1 · '+(b==null?'—':b?'0 / BLOCKED':'1 / CLEAR'));
+ set('status','设备状态 · '+(st??'—'));$('status').className=st==='FLOOD_CRITICAL'?'critical':'';
+ const conflict=(alarm===true&&['NORMAL','WATCH','WARNING'].includes(st))||(alarm===false&&st==='FLOOD_CRITICAL');
+ const retained=st==='SENSOR_FAULT'&&alarm===true;
+ const why=conflict?'（状态冲突，请查看串口原文）':retained?'（测距失效，保持前次报警）':'';
+ set('alarm',get('muted')===true&&alarm?'本次警报已静音'+why:'自动报警 · '+(alarm==null?'—':alarm?'ON':'OFF')+why);
+ $('alarm').style.color=conflict||alarm?'#a31c33':'#086b67';
+ set('time',last?'最近读数 '+stamp(last.t)+' · '+Math.floor((now-last.t)/1000)+' 秒前':'尚无读数');
+ set('count',bytes+' 字节 · '+total+' 条读数');$('save').disabled=!history.length;
+ if(!alive)return;
+ const recent=last&&now-last.t<=12000;
+ set('mode',recent?'USB 串口 · 正在接收':'USB 串口 · 已打开');
+ if(recent&&conflict)say('同一条记录中的状态和报警标记不一致。请检查串口原文和固件版本。','bad');
+ else if(recent&&retained)say('上一次已经触发报警，当前测距无效。请将平板放到探头前约 30 cm，让传感器重新取得有效读数。','bad');
+ else if(recent&&get('raw_value')!=null&&!recognized.length)say('仅识别到 RAW / ROW 原始值 '+get('raw_value')+'，无法从这个数推算其他传感器。请核对板上固件或打开全参数烧录页。','bad');
+ else if(recent&&missing.length)say('已收到部分字段。下方列出了最近识别的参数，未收到的值保持空白。');
+ else if(recent)say('正在接收设备读数。移动探头下方的平板或遮挡红外传感器，观察数值变化。','good');
+ else if(last)say('超过 12 秒没有识别到新读数，已清除过期数值。请检查下方串口输出。','bad');
+ else if(bytes)say('收到串口字节，等待识别传感器字段。请查看下方原始输出，若持续乱码请换波特率。');
+ else if(now-opened>6000)say('串口已打开，仍为 0 字节。确认选对端口，检查板载程序是否输出串口数据。可按 RST 观察启动信息。','bad');
+ else say('串口已打开，等待板子输出数据…');
+}
+function showRaw(){if(!paused){set('raw',raw||'等待 USB 数据…');$('raw').scrollTop=$('raw').scrollHeight}}
+function addLine(line){
+ if(line.startsWith('DW:')){
+  const [prefix,op,m]=line.trim().split(':');
+  if(op==='MUTED'||op==='IDLE'){
+   muteUntil=0;muteError='';trialUntil=0;pending='';feedback='';
+   latest.muted={x:op==='MUTED',t:Date.now()};
+   latest.test_mode={x:'-',t:Date.now()};delete latest.d2_drive;
+   if(op==='IDLE')latest.alarm={x:false,t:Date.now()};
+  }else if(op==='TESTING'&&pending==='TEST:'+m){
+   tested=m;trialUntil=Date.now()+(v3?2900:1900);pending='';
+   feedback='如果刚才持续响了约 1.8 秒，点击“保存为'+drives[m]+'”。否则请试下一种。';
+  }else if(op==='DONE'){
+   trialUntil=0;
+   if(latest.test_mode)latest.test_mode.x='-';
+   delete latest.d2_drive;
+  }else if(op==='SAVED'&&pending==='SAVE:'+m){
+   pending='';tested='';feedback='已保存'+drives[m]+'。将平板移至 10 cm，确认持续报警，再移回 25 cm 测试停止。';
+  }else if(op==='BUSY'||op==='ERROR'){
+   pending='';feedback=op==='BUSY'?'设备正忙，请稍后重试。':'保存失败，请重新尝试。';
+  }
+  return;
+ }
+ const sample=parse(line.trim());if(!sample)return;
+ // Do not combine status and alarm from unrelated frames.
+ if('status' in sample||'alarm' in sample){
+  delete latest.alarm;delete latest.status;delete latest.muted;
+  if(sample.muted===true||sample.alarm===false&&!muteUntil){muteUntil=0;muteError='';}
+  if('buzzer_mode' in sample) {
+   delete latest.usb_version;delete latest.d2_drive;delete latest.test_mode;
+  }
+ }
+ const t=Date.now();total++;
+ for(const [k,x] of Object.entries(sample))latest[k]={x,t,estimated:sample.estimated};
+ history.push({...sample,t});if(history.length>5760)history.shift();
+}
+function draw(){
+ const canvas=$('chart'),ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=180,ratio=devicePixelRatio||1;
+ canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio);
+ ctx.font='12px Arial';ctx.fillStyle='#506977';
+ const points=history.filter(r=>Object.hasOwn(r,'distance_cm')||Object.hasOwn(r,'water_level_cm')).slice(-120);
+ if(!points.length){ctx.fillText('等待测距或水位数据…',10,85);return}
+ const peak=Math.max(5,...points.flatMap(r=>[r.distance_cm||0,r.water_level_cm||0])),max=Math.ceil(peak/5)*5;
+ const start=points[0].t,end=points.at(-1).t;
+ for(let i=0;i<=4;i++){const y=150-i*34;ctx.fillText(+(max*i/4).toFixed(1),0,y+3);ctx.fillStyle='#d6e0e1';ctx.fillRect(38,y,w-50,1);ctx.fillStyle='#506977'}
+ ctx.fillText(stamp(start),38,173);if(end!==start)ctx.fillText(stamp(end),w-62,173);
+ for(const [key,color] of [['distance_cm','#007d72'],['water_level_cm','#345ac5']]){
+  let prev=null;ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=2;
+  for(const r of points){
+   if(r[key]==null){prev=null;continue}
+   const x=38+(w-52)*(end===start?0.5:(r.t-start)/(end-start)),y=150-r[key]*136/max;
+   if(prev&&r.t-prev.t<=12000){ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(x,y);ctx.stroke()}
+   ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();prev={x,y,t:r.t};
+  }
+ }
+}
+function reason(e){
+ if(e.name==='NotFoundError')return '未选择设备。请点击连接并选择你的 USB 串口。';
+ if(e.name==='SecurityError'||e.name==='NotAllowedError')return '此浏览器或页面限制了串口权限。请复制网址到本机桌面版 Chrome 或 Edge 的独立标签页，或下载 USB.html 后用 Chrome 打开。';
+ return '串口不可用或连接中断。检查 USB 连接，关闭其他串口监视器后重试。'+e.message;
+}
+async function connect(knownPort){
+ if(connecting)return;
+ if(port){stop=true;$('connect').disabled=true;try{await reader?.cancel()}catch{}return}
+ connecting=true;$('connect').disabled=true;$('baud').disabled=true;
+ let chosen,problem='';
+ try{
+  chosen=knownPort || await navigator.serial.requestPort();
+  await chosen.open({baudRate:Number($('baud').value)});
+  resetBuzzer();port=chosen;stop=false;connecting=false;raw='';bytes=total=0;history=[];latest={};opened=Date.now();paused=false;
+  set('pause','暂停滚动');set('connect','断开连接');$('connect').disabled=false;showRaw();draw();update();
+  const decoder=new TextDecoder();let buf='';
+  if(!port.readable)throw Error('USB 数据流未打开');
+  reader=port.readable.getReader();
+  while(!stop){
+   const {value,done}=await reader.read();if(done)break;
+   bytes+=value.byteLength;const text=decoder.decode(value,{stream:true});
+   raw=(raw+text).slice(-10000);showRaw();
+   const lines=(buf+text).split(/[\r\n]+/);buf=lines.pop().slice(-8192);
+   const before=total;for(const line of lines)if(line.trim())addLine(line);
+   if(buf.trim().endsWith('}')&&buf.includes('{')){addLine(buf);buf=''}
+   if(/^(?:raw|row)\s*[:=：]?\s*\d+$/i.test(buf.trim())){
+    const hold=buf;setTimeout(()=>{if(port===chosen&&buf===hold){addLine(buf);buf='';update()}},300);
+   }
+   if(before!==total)draw();update();
+  }
+ }catch(e){if(!stop||!port)problem=reason(e)}
+ finally{
+  const normal=stop&&port;
+  try{reader?.releaseLock()}catch{}reader=null;
+  try{await port?.close()}catch{}port=null;stop=false;connecting=false;resetBuzzer();
+  set('mode','USB 串口 · 未连接');set('connect','连接 USB 设备');$('connect').disabled=false;$('baud').disabled=false;
+  say(problem||(normal?'已断开。可以导出刚才的记录。':'设备已离线，请检查 USB 连接。'),normal?'':'bad');update();
+ }
+}
+$('connect').onclick=()=>connect();
+$('pause').onclick=()=>{paused=!paused;set('pause',paused?'恢复滚动':'暂停滚动');showRaw()};
+$('clear').onclick=()=>{raw='';set('raw','')};
+$('save').onclick=()=>{
+ const keys=[...fields,'estimated'];
+ const csv=['received_utc,'+fields.join(',')+',estimated_from_height_cm',...history.map(s=>[new Date(s.t).toISOString(),...keys.map(k=>s[k])].join(','))].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='DrainWatch-USB-'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+if(!navigator.serial||document.featurePolicy?.allowsFeature('serial')===false){
+ $('connect').disabled=true;
+ say('当前浏览器不支持或限制了 Web Serial。请在插有开发板的电脑上，把本页网址复制到桌面版 Chrome 或 Edge 打开。也可下载 USB.html 后用 Chrome 打开。','bad');
+}
+window.addEventListener('resize',draw);setInterval(update,1000);draw();
+</script></html>

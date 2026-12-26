@@ -1,0 +1,9 @@
+{
+  "name": "drainwatch-cpc357",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-02-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [ { "name": "STATION", "class_name": "Station" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Station"] } ],
+  "workers_dev": true
+}

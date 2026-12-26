@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.pio/
+.dev.vars*
+.env*
+secrets.h
+*.bin
+*.elf
+.DS_Store
+.vscode/
+__pycache__/
