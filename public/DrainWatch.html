@@ -1,220 +1,512 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DrainWatch · Drain 01</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5f6;color:#102e3c;font:15px/1.45 Arial,sans-serif;font-variant-numeric:tabular-nums}
-main,nav{width:min(1160px,94%);margin:auto}header{background:#0b3040;color:white}nav,.row,.right,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-nav,.row{justify-content:space-between}nav{padding:16px 0}strong{font-size:21px;letter-spacing:-.5px}nav small{font-size:12px;color:#afd4db;letter-spacing:1.2px}
-h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-1px}h2{font-size:18px}button,select{background:white;border:1px solid #c6d6db;cursor:pointer;color:#153b4a;padding:9px 13px;border-radius:7px;font:inherit;font-size:14px}
-button:hover,button.on{background:#105667;color:white;border-color:#105667}button:disabled{opacity:.5;cursor:default}button:focus-visible{outline:3px solid orange}
-#mode{background:#255162;border-radius:5px;padding:5px 10px;font-size:13px}#mode.sim{color:#ffe7ab;background:#5c4826}
-.controls{margin:18px 0;gap:6px}.controls b{margin-right:10px;font-size:14px}.intro{margin:20px 0 14px}
-.sub,small{color:#506977;font-size:14px}.panel{background:white;border:1px solid #dce5e7;border-radius:12px;padding:21px}
-#alert{background:var(--wash);border-left:5px solid var(--tone);padding:15px 20px;border-radius:6px;margin-bottom:15px;color:#183441}
-#state{color:var(--tone);font-size:19px;font-weight:700;margin-bottom:3px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.metric{display:block;font-size:31px;letter-spacing:-.8px;margin:5px 0}
-.metric i{font-size:18px;font-weight:400;font-style:normal}article{margin-top:14px}.label{font-weight:600;font-size:14px;color:#466273}
-#plot{width:100%;display:block;margin:7px 0}#facts{font-size:14px;color:#48616b}.table{overflow:auto;margin-top:10px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:14px}
-td,th{padding:10px;border-top:1px solid #e2e9ec}th{color:#48616b;background:#f5f8f9}footer{margin:24px auto;text-align:center;color:#506977;font-size:13px}
-[hidden]{display:none!important}@media(max-width:800px){.grid{grid-template-columns:1fr 1fr;gap:8px}.panel{padding:14px}.metric{font-size:24px}nav small{display:none}.controls b{width:100%}h1{font-size:25px}.sub,small{font-size:13px}}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>DrainWatch · USB station</title>
+<style>:root{color-scheme:light;--ink:#102f40;--ocean:#005f61;--muted:#4b6573;--line:#d7e3e6}
+*{box-sizing:border-box}body{margin:0;background:#f0f5f6;color:var(--ink);font:15px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}main,nav{width:min(1170px,93%);margin:auto}
+header{background:#0a2d40;color:#fff}nav,.row,.links,.actions,.brand,#legend,#scenarios,#inspectBox{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+nav,.row{justify-content:space-between}nav{padding:14px 0}.brand{font-weight:bold;font-size:22px;letter-spacing:-.8px}
+a{color:var(--ocean);text-underline-offset:3px}nav a{color:white;font-size:14px;text-decoration:none}nav a:hover{text-decoration:underline}
+.links{gap:20px}#mode,.tag{background:#21495b;border-radius:5px;padding:5px 10px;font-size:13px}
+#mode.live{background:#15534f;color:#a5f3de}#mode.sim{background:#604511;color:#ffefbc}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,33px);letter-spacing:-1px;line-height:1.22;margin:3px 0 5px}h2{font-size:18px;letter-spacing:-.35px}h3{font-size:14px;color:var(--muted)}
+button,input,select{border-radius:7px;font:inherit;font-size:14px;color:inherit;min-width:0;max-width:100%}
+button,select,input[type=password]{background:white;border:1px solid #b5cbd1;padding:9px 13px}button,select,summary,input[type=range]{cursor:pointer}
+button{font-weight:600}button.primary,button.on,button:hover:not(:disabled){background:var(--ocean);color:#fff;border-color:var(--ocean)}
+button.primary:hover:not(:disabled){background:#07444a}button:disabled{opacity:.56;cursor:default}
+:focus-visible{outline:3px solid #cd7208;outline-offset:2px}input{accent-color:var(--ocean)}
+.intro{margin:22px 0 16px}.eyebrow{font-size:12px;color:var(--ocean);letter-spacing:1.7px;font-weight:700}
+.sub,small,#syncInfo,.panel p,details{font-size:14px;color:var(--muted);font-weight:400;letter-spacing:0}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:19px;min-width:0}
+#bridge,#scenarios,#empty,#msg:not(:empty){margin:0 0 14px}#bridge h2{font-size:16px}#msg:not(:empty){color:#704009}
+#alert{background:var(--wash,#e0eaed);border-left:5px solid var(--tone,#255261);padding:15px 19px;border-radius:7px;margin-bottom:14px}
+#state{color:var(--tone);font-size:19px;margin-bottom:3px}#silence:enabled{background:#9e2337;color:white;border-color:#9e2337}
+.metrics,ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.metric{display:block;font-size:31px;letter-spacing:-.8px;margin:4px 0}.metric i{font-size:17px;font-weight:400;font-style:normal}
+ol{grid-template-columns:repeat(3,minmax(0,1fr));padding-left:18px;margin:10px 0 0;gap:34px;color:var(--muted);font-size:14px}li b{display:block;color:var(--ink);margin-bottom:4px}
+article,#studio{margin-top:14px}#plot{width:100%;display:block;margin:5px 0}
+#facts,#legend,#inspectBox{font-size:13px;color:#435e6d}#legend{gap:6px 20px;margin:10px 0}
+#legend span:before{content:'';display:inline-block;width:18px;border-top:3px solid #007b78;vertical-align:middle;margin-right:6px}
+#legend #threshold:before{border-top:2px dashed #ca3451}#legend span:last-child:before{height:9px;width:9px;border:0;background:#c36500;transform:rotate(45deg)}
+#inspectBox{background:#f1f7f7;padding:7px 10px;border-radius:6px}#inspect{flex:1;min-width:90px}#latest{font-size:12px;padding:5px 10px}
+#facts{margin:11px 0;line-height:1.8;font-weight:600}
+.table{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:14px}
+td,th{padding:10px;border-top:1px solid #e2e9ec}th{color:#476270;background:#f5f8f9}tr.critical{color:#962138;background:#fff3f2}tr.cue{color:#82410a;background:#fff7e7}
+summary{font-weight:600;color:var(--ocean)}details p{margin:9px 0}#stage{display:block;width:100%;border-radius:7px}#videoSave{display:inline-block;margin:10px 0}
+footer{margin:22px auto;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:800px){
+.metrics{grid-template-columns:1fr 1fr;gap:8px}.panel{padding:14px}.metric{font-size:25px}nav .links{gap:12px}
+.sub,small,#syncInfo{font-size:13px}ol{grid-template-columns:1fr;gap:12px}.intro{margin-top:16px}#sample{width:100%;order:3}
+}
+@media(max-width:440px){
+body{font-size:14px}button,select,input[type=password]{padding:9px 11px;font-size:13px}.row,.actions{gap:8px}.brand{font-size:20px}
+.metrics .panel{padding:12px}.metric{font-size:23px}h3{font-size:13px}#legend{font-size:12px}nav .links{gap:10px}nav a,#mode{font-size:12px}#alert{padding:12px}
+}
 </style>
-<header><nav><div class="right"><svg width="36" height="32" viewBox="0 0 36 32" fill="none" stroke="#6be0d4" stroke-width="3"><path d="M1 10Q9 3 17 10T34 10M1 18Q9 11 17 18T34 18M1 26Q9 19 17 26T34 26"/></svg><strong>DrainWatch</strong><small>URBAN DRAINAGE MONITOR</small></div><div class="right"><a style="color:white" href="usb.html" target="_blank">Device settings</a><div id="mode"></div></div></nav></header>
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg width="35" height="32" viewBox="0 0 36 32" fill="none" stroke="#6be0d4" stroke-width="3" aria-hidden="true"><path d="M1 10Q9 3 17 10T34 10M1 18Q9 11 17 18T34 18M1 26Q9 19 17 26T34 26"/></svg>DrainWatch</div>
+<div class="links">
+
+<a href="usb.html" target="_blank" rel="noopener">Device settings</a><a id="cloudLink" href="./" target="_blank" rel="noopener">Cloud history</a>
+<span id="mode" role="status">Checking…</span></div>
+</nav></header>
 <main>
-<div class="row intro"><div><h1>Drain 01</h1><p id="time" class="sub">Waiting for NodeMCU</p></div><div class="right"><button id="refresh" class="on">Connect USB</button><button id="save" disabled>Download CSV ↓</button></div></div>
-<p role="status" id="msg" class="sub" style="margin-bottom:12px"></p>
-<section class="row" id="alert" role="status"><div><div id="state"></div><p id="advice"></p></div><div class="right"><b id="alarm"></b><button style="border-color:#c04252;color:#96263a;background:white" id="silence" disabled>Silence alarm</button></div></section>
-<section class="panel row" hidden id="bridge" style="margin-bottom:12px"><div><b>Cloud gateway</b> <a href="./" target="_blank" rel="noopener">View cloud history ↗</a><div id="syncInfo" class="sub">Sync off</div></div><div class="right"><input type="password" id="token" autocomplete="off" placeholder="Worker write token" aria-label="Worker write token" style="max-width:100%;padding:10px;border:1px solid #bbced4;border-radius:6px"><button id="sync">Enable cloud sync</button></div></section>
-<section class="grid">
-<div class="panel"><span class="label">Water level</span><b class="metric" id="level">—</b><small id="height"></small></div>
-<div class="panel"><span class="label">Distance to surface</span><b class="metric" id="gap">—</b><small>Ultrasonic echo</small></div>
-<div class="panel"><span class="label">Rain plate wetness</span><b class="metric" id="wet">—</b><small id="adc"></small></div>
-<div class="panel"><span class="label">Drain inlet</span><b class="metric" id="ir">—</b><small id="beam"></small></div>
+<div class="row intro"><div><div class="eyebrow">DRAIN 01 &nbsp; / &nbsp; USB STATION</div>
+<h1>Inlet monitoring</h1><p id="time" class="sub">Waiting for readings</p></div>
+<div class="actions"><button id="refresh" class="primary">Connect USB</button>
+<button id="save" disabled>Download CSV ↓</button></div></div>
+
+
+<div class="row panel" id="bridge" hidden><div><h2>Cloud gateway</h2><p id="syncInfo" role="status">Connect the board first. Sync is off.</p></div>
+<div class="actions"><input type="password" id="token" autocomplete="off" placeholder="Worker write token" aria-label="Worker write token" maxlength="512">
+<button id="sync">Enable cloud sync</button><button id="proof" disabled>Save evidence ↓</button></div></div>
+<p id="msg" role="status"></p>
+
+<section class="row" id="alert" role="status"><div><h2 id="state">Checking station</h2><p id="advice"></p></div>
+<div class="actions"><strong id="alarm"></strong><button id="silence" disabled>Silence alarm</button></div></section>
+
+<section class="metrics" aria-label="Latest measurements">
+<div class="panel"><h3>Water level</h3><b class="metric" id="level">—</b><small id="height">Depth above bottom</small></div>
+<div class="panel"><h3>Gap to surface</h3><b class="metric" id="gap">—</b><small id="echo">Ultrasonic echo</small></div>
+<div class="panel"><h3>Plate wetness</h3><b class="metric" id="wet">—</b><small id="adc">A0 · Relative wetness</small></div>
+<div class="panel"><h3>Drain inlet</h3><b class="metric" id="ir">—</b><small id="beam">D1 · Infrared sensor</small></div>
 </section>
-<article class="panel"><div class="row"><h2>Water level over time <small> / cm</small></h2><select id="limit" aria-label="Number of recent readings"><option value="30">Last 30 readings</option><option value="120" selected>Last 120 readings</option><option value="480">Last 480 readings</option><option value="5760">All retained readings</option></select></div>
-<svg id="plot" role="img" aria-label="Time series of water depth with a dashed critical threshold"></svg>
-<div class="row"><span id="facts"></span><small id="threshold"></small></div></article>
-<article class="panel"><div class="row"><h2>Recent readings</h2><small>Malaysia time (UTC+8)</small></div>
-<div class="table"><table><thead><tr><th>Received</th><th>Level (cm)</th><th>Gap (cm)</th><th>Wetness</th><th>Inlet</th><th>Alarm</th><th>State</th></tr></thead><tbody id="log"></tbody></table></div></article>
-<footer>DrainWatch · CPC357 · SDG 11 · Educational prototype. Confirm conditions on site before acting.</footer>
+<article class="panel">
+<div class="row"><h2>Water level <small>· cm</small></h2><select id="limit" aria-label="Number of recent readings"><option value="30">Last 30 readings</option><option value="120" selected>Last 120 readings</option><option value="480">Last 480 readings</option><option value="5760">All retained readings</option></select></div>
+<div id="legend"><span>Depth</span><span id="threshold">Critical</span><span>Wet plate + blocked below warning level</span></div>
+<svg id="plot" role="img" aria-label="Water depth over receipt time with a critical threshold and early inspection cues"></svg>
+<div id="inspectBox" hidden><label for="inspect">Inspect sample</label><input type="range" min="0" max="0" id="inspect"><output id="sample" for="inspect"></output><button id="latest">Latest</button></div>
+<div id="facts">Waiting for samples</div>
+<details><summary>How to interpret this window</summary>
+<p>Depth warning starts at 40% of mounting height. Amber diamonds mark earlier inspection cues when the plate is wet and the IR beam is blocked below that level. A cue is one reading, not a confirmed blockage or a distinct incident. Receipt counts depend on upload frequency.</p>
+<p>Critical depth starts at 70% and releases below 64%. Echo loss holds the previous alarm decision. Silence affects the buzzer output only. Its command does not prove sound. Gaps, resets and changes of mount interrupt the depth line. Wetness is a relative index, not a rainfall rate.</p></details>
+</article>
+
+<details class="panel" id="studio"><summary>Record a live demonstration</summary>
+<p>Use a camera pointed at the physical model and a microphone. Only the camera, microphone, diagram and station measurements enter the recording. The video stays in this browser until you save it. Get consent from everyone in view or within earshot.</p>
+<div class="actions"><button id="preview">Start camera &amp; mic</button><button id="record" class="primary" disabled>Start recording</button><button id="studioMute" disabled>Silence alarm</button><button id="end" disabled>Stop &amp; save</button><button id="off" disabled>Close camera</button>
+<label><input id="diagram" type="checkbox" checked> Show architecture</label></div>
+<p id="recInfo" role="status">Start with the diagram. Untick it to reveal the model. Verify cloud sync and test audio before filming.</p>
+<video id="camera" playsinline muted hidden></video><canvas hidden width="1280" height="720" id="stage"></canvas>
+<a hidden id="videoSave" download>Save the last recording again</a></details>
+
+<article class="panel"><div class="row"><h2>Recent readings</h2><small>Malaysia time · UTC+8</small></div>
+<div class="table" tabindex="0" aria-label="Last eight readings"><table><thead><tr><th>Received</th><th>Seq</th><th>Level (cm)</th><th>Gap (cm)</th><th>Wetness</th><th>Inlet</th><th>Buzzer</th><th>State</th></tr></thead><tbody id="log"></tbody></table></div></article>
+<footer>DrainWatch · CPC357 · SDG 11 &nbsp; | &nbsp; Educational prototype for supervised testing. Check conditions on site.</footer>
 </main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),demo=false;
-const fmt=t=>new Date(t+28800000).toISOString().slice(11,19),decimal=x=>x==null?'—':x.toFixed(1);
-const describe={
- USB:['Connect your NodeMCU','Release the serial port in the test page, then choose Connect USB.','#115867','#dfeef3'],
- WAIT:['USB connected','Waiting for a DrainWatch sensor reading at 115200 baud.','#115867','#dfeef3'],
- LOST:['USB disconnected','Reconnect to receive fresh data. Previous readings remain available for export.','#924801','#fff0d5'],
+const usb = true;
+// Only these fields (plus optional muted) may reach the public history.
+// Units on the wire are tenths of a cm. Firmware thresholds use integer mm.
+const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
+const cm=(n,a,b)=>typeof n==='number'&&int(n*10,a,b);
+const keys='seq height_cm distance_cm water_level_cm rain_adc rain_intensity is_raining drain_blocked alarm status'.split(' ');
+function valid(s) {
+  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).length!==keys.length+Number(Object.hasOwn(s,"muted"))||keys.some(k=>!Object.hasOwn(s,k))) return false;
+  const {seq,height_cm:h,distance_cm:d,water_level_cm:l,rain_adc:adc,rain_intensity:r,
+    is_raining:wet,drain_blocked:b,alarm,status}=s;
+  if(!int(seq,0,4294967295)||!cm(h,100,3500)||!int(adc,0,1024)||!int(r,0,100)||
+     wet!==(r>=15)||typeof b!=='boolean'||typeof alarm!=='boolean') return false;
+  if(Object.hasOwn(s,'muted')&&(typeof s.muted!=='boolean'||(s.muted&&!alarm)))return false;
+  if(d===null) return l===null&&status==='SENSOR_FAULT';
+  if(!cm(d,20,h*10+20)||!cm(l,0,h*10)||l*10!==Math.max(0,h*10-d*10)) return false;
+  if(alarm ? l*10*100<h*10*64 : l*10*100>=h*10*70) return false;
+  return status===(alarm?'FLOOD_CRITICAL':l*10*100>=h*10*40||(wet&&b)?'WARNING':wet||b?'WATCH':'NORMAL');
+}
 
+// A wet, obstructed inlet is an extra cue only BELOW the fixed depth warning.
+// Count observations, not independent floods, time in state or people protected.
+function early(s) {
+  return s.status==='WARNING' && s.is_raining && s.drain_blocked &&
+         s.water_level_cm!==null && s.water_level_cm*10*100 < s.height_cm*10*40;
+}
+function summarise(rows) {
+  let peak_cm=null, faults=0, early_samples=0, critical_samples=0, muted_samples=0;
+  for(const s of rows){
+    if(s.water_level_cm===null) faults++;
+    else if(peak_cm===null || s.water_level_cm>peak_cm) peak_cm=s.water_level_cm;
+    if(early(s)) early_samples++;
+    if(s.status==='FLOOD_CRITICAL') critical_samples++;
+    if(s.muted===true) muted_samples++;
+  }
+  return {peak_cm,faults,early_samples,critical_samples,muted_samples};
+}
+
+const $=id=>document.getElementById(id);
+const demo=!usb&&(location.protocol==='file:'||new URLSearchParams(location.search).has('demo'));
+const source=usb?'usb':demo?'simulation':'api';
+const gapMs=usb?12000:45000;
+const myt=t=>new Date(t+28800000).toISOString().slice(0,19).replace('T',' ');
+const fmt=t=>myt(t).slice(-8);
+const decimal=x=>x==null?'—':x.toFixed(1);
+const buzzer=s=>s.muted?'MUTED':s.alarm?'ON':'OFF';
+const describe={
+ USB:['Connect your NodeMCU','Close other serial monitors. Use desktop Chrome or Edge with a USB data cable.','#115867','#dfeef3'],
+ WAIT:['USB connected','Waiting for a full DrainWatch JSON reading at 115200 baud.','#115867','#dfeef3'],
+ LOST:['USB disconnected','The values below are historical. Reconnect for new samples.','#924801','#fff0d5'],
  NORMAL:['Normal','No warning threshold has been reached.','#006655','#daf3ec'],
  WATCH:['Watch','Check the inlet or wet plate and follow the next reading.','#795607','#fff2d1'],
- WARNING:['Warning','Inspect the drain from a safe position and watch for rising water.','#994600','#ffe9d1'],
+ WARNING:['Warning','Depth has reached the inspection threshold. Check for rising water from a safe position.','#994600','#ffe9d1'],
+ CUE:['Warning · Inspect inlet','Wet plate and blocked beam below the depth warning. Confirm debris visually from a safe position.','#924300','#ffe9d1'],
  FLOOD_CRITICAL:['Critical water level','Keep clear of the drain and notify the site supervisor.','#a51f39','#ffe3e8'],
- SENSOR_FAULT:['Echo unavailable','Depth is unknown. Check the sensor alignment and wiring.','#713687','#f4e7fa'],
- EMPTY:['Waiting for the first reading','Check the device connection and the POST response in Serial Monitor.','#304e5a','#e0eaef'],
- STALE:['Readings are stale','Last known values only. Check the device and network before use.','#69441a','#fff1d9'],
- ERROR:['Service unavailable','Could not refresh the data. Any readings shown are historical.','#9a2340','#ffe3e8']
+ SENSOR_FAULT:['Echo unavailable','Depth is unknown. Check alignment and wiring. The last alarm decision is retained.','#713687','#f4e7fa'],
+ EMPTY:['Waiting for the first reading','No data has been received from the station.','#304e5a','#e0eaef'],
+ STALE:['Readings are stale','Last known values only. Check the station and network before use.','#69441a','#fff1d9'],
+ ERROR:['Cloud service unavailable','Refresh failed. Values shown may be out of date.','#9a2340','#ffe3e8']
 };
-let rows=[],samples=[],busy=false;
-$('mode').textContent='USB · disconnected';
-$('mode').classList.toggle('sim',demo);
+let rows=[], samples=[], selected=null, viewState='EMPTY';
+const interrupted=(p,s)=>!p||s.ts-p.ts>gapMs||s.ts<p.ts||s.seq<=p.seq||s.height_cm!==p.height_cm;
 function draw(){
- const w=Math.max(265,$('plot').clientWidth),h=215,L=36,R=w-14,B=h-28,T=14,last=rows.at(-1);
+ const w=Math.max(200,$('plot').clientWidth),h=207,L=42,R=w-15,B=h-29,T=13,last=rows.at(-1);
  const ceil=Math.max(1,...rows.map(x=>x.height_cm)),start=rows[0]?.ts,end=last?.ts;
- const X=t=>L+(R-L)*(end===start?.5:(t-start)/(end-start)),Y=v=>B-(B-T)*v/ceil;
+ const X=t=>L+(R-L)*(end===start?0.5:(t-start)/(end-start)),Y=v=>B-(B-T)*v/ceil;
  let svg='';
  const line=(x,y,x2,y2,c,d='')=>svg+='<path d="M'+x+' '+y+'L'+x2+' '+y2+'" stroke="'+c+'" stroke-dasharray="'+d+'"/>';
  const label=(x,y,v,a='end')=>svg+='<text x="'+x+'" y="'+y+'" fill="#506977" font-size="12" text-anchor="'+a+'">'+v+'</text>';
- $('plot').setAttribute('viewBox','0 0 '+w+' '+h);
- if(!last){label(w/2,h/2,'No samples available','middle');$('plot').innerHTML=svg;return}
- for(let i=0;i<=5;i++){let v=i*ceil/5;line(L,Y(v),R,Y(v),'#dce7ea');label(L-6,Y(v)+4,+v.toFixed(1))}
- let n=end===start?0:w>670?5:w>420?3:1;
+ $('inspectBox').hidden=!last;
+ $('plot').setAttribute('viewBox','0 0 '+w+' '+(last?h:92));
+ $('threshold').textContent=last?'Critical at '+Number((last.height_cm*.7).toFixed(2))+' cm (latest mount)':'Critical';
+ if(!last){label(w/2,50,'No samples available','middle');$('plot').innerHTML=svg;return}
+ for(let i=0;i<=5;i++){const v=i*ceil/5;line(L,Y(v),R,Y(v),'#dce7ea');label(L-6,Y(v)+4,+v.toFixed(1))}
+ const n=end===start?0:w>670?5:w>420?3:1;
  for(let i=0;i<=n;i++){
    const t=start+(end-start)*i/(n||1);
-   label(X(t),h-5,fmt(t),!n?'middle':i===0?'start':i===n?'end':'middle')
+   label(X(t),h-6,end-start>=86400000?myt(t).slice(5,16):fmt(t),!n?'middle':i===0?'start':i===n?'end':'middle');
  }
  const th=last.height_cm*.7;
  line(L,Y(th),R,Y(th),'#cf4259','6 4');
- let pts=[],prior;
+ let pts=[],prior,cues='';
  function flush(){
    if(!pts.length)return;
    const path='M'+pts.map(p=>p.join(' ')).join('L');
    svg+='<path d="'+path+'V'+B+'H'+pts[0][0]+'Z" fill="#079488" opacity=".1"/><path d="'+path+'" fill="none" stroke="#007e79" stroke-linejoin="round" stroke-width="2.5"/>';
    const [x,y]=pts.at(-1);
-   svg+='<circle cx="'+x+'" cy="'+y+'" r="4" fill="#006d69"/>';pts=[];
+   svg+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="#006d69"/>';pts=[];
  }
  for(const s of rows){
-   if(s.water_level_cm==null||s.ts-prior>12000)flush();
-   if(s.water_level_cm!=null)pts.push([X(s.ts),Y(s.water_level_cm)]);
-   prior=s.ts;
+   if(s.water_level_cm==null||interrupted(prior,s))flush();
+   if(s.water_level_cm!=null){
+     const x=+X(s.ts).toFixed(2), y=+Y(s.water_level_cm).toFixed(2);
+     pts.push([x,y]);
+     if(early(s))cues+='M'+x+' '+(y-5)+'l5 5 -5 5 -5 -5Z';
+   }
+   prior=s;
  }
- flush();$('plot').innerHTML=svg;
+ flush();
+ if(cues)svg+='<path d="'+cues+'" fill="#c36500"/>';
+ const i=selected==null?-1:rows.findIndex(x=>x.ts===selected);
+ if(i<0)selected=null;
+ const s=rows[i]||last;
+ $('inspect').max=rows.length-1;$('inspect').value=i<0?rows.length-1:i;
+ $('latest').disabled=i<0;
+ $('sample').textContent='#'+s.seq+' · '+myt(s.ts).slice(5)+' MYT · '+decimal(s.water_level_cm)+' cm · '+s.rain_intensity+'% wet · '+(s.drain_blocked?'Blocked':'Clear')+' · '+s.status;
+ if(i>=0)line(X(s.ts),T,X(s.ts),B,'#465e77','3 2');
+ $('plot').innerHTML=svg;
 }
-function render(state){
- const s=rows.at(-1),[title,note,tone,wash]=describe[state];
+$('inspect').oninput=()=>{selected=rows[Number($('inspect').value)]?.ts;draw()};
+$('latest').onclick=()=>{selected=null;draw()};
+$('plot').onclick=e=>{
+ if(!rows.length)return;
+ const box=$('plot').getBoundingClientRect(),t0=rows[0].ts,t1=rows.at(-1).ts;
+ const t=t0+(t1-t0)*(e.clientX-box.left-42)/(box.width-57);
+ selected=rows.reduce((a,b)=>Math.abs(b.ts-t)<Math.abs(a-t)?b:a).ts;draw();
+};
+window.addEventListener('resize',draw);
+function render(state,stats=summarise(rows)){
+ viewState=state;
+ const s=rows.at(-1);
+ const [title,note,tone,wash]=describe[state==='WARNING'&&early(s)?'CUE':state];
  $('alert').style.cssText='--tone:'+tone+';--wash:'+wash;
  $('state').textContent=title;$('advice').textContent=note;
- $('alarm').textContent=s?'Buzzer command · '+(s.muted?'MUTED':s.alarm?'ON':'OFF'):'';
- $('time').textContent=s?(demo?'Scenario time · ':'Last received · ')+new Date(s.ts+28800000).toISOString().slice(0,19).replace('T',' ')+' MYT':'No readings yet';
+ $('alarm').textContent=s?(['STALE','LOST','ERROR'].includes(state)?'Last command · ':'Buzzer command · ')+buzzer(s):'';
+ $('time').textContent=s?(demo?'Scenario':'Received')+' #'+s.seq+' · '+myt(s.ts)+' MYT':'No readings yet';
  const metric=(id,v,u)=>$(id).innerHTML=v==null?'—':v+' <i>'+u+'</i>';
  metric('level',s?.water_level_cm==null?null:decimal(s.water_level_cm),'cm');
  metric('gap',s?.distance_cm==null?null:decimal(s.distance_cm),'cm');
  metric('wet',s?.rain_intensity,'%');
- $('height').textContent=s?'Mount height '+s.height_cm+' cm':'';
- $('adc').textContent=s?(s.is_raining?'Rain detected':'Dry')+' · ADC '+s.rain_adc:'';
+ $('height').textContent=s?'Mount '+s.height_cm+' cm · '+(s.water_level_cm==null?'Unknown':Math.round(100*s.water_level_cm/s.height_cm)+'% of H'):'Depth above bottom';
+ $('echo').textContent=s?.status==='SENSOR_FAULT'?'Invalid or absent return':'Ultrasonic echo';
+ $('adc').textContent=s?(s.is_raining?'Wet':'Dry')+' · ADC '+s.rain_adc:'A0 · Relative wetness';
  $('ir').textContent=s?s.drain_blocked?'Blocked':'Clear':'—';
- $('beam').textContent=s?'IR output · '+(s.drain_blocked?'0 (low)':'1 (high)'):'';
+ $('beam').textContent=s?'IR output · '+(s.drain_blocked?'0 (low)':'1 (high)'):'D1 · Infrared sensor';
  $('log').replaceChildren();
  for(const x of rows.slice(-8).reverse()){
    const tr=$('log').insertRow();
-   for(const v of [fmt(x.ts),decimal(x.water_level_cm),decimal(x.distance_cm),x.rain_intensity+'%',x.drain_blocked?'Blocked':'Clear',x.muted?'Muted':x.alarm?'On':'Off',x.status]) tr.insertCell().textContent=v;
+   tr.className=x.status==='FLOOD_CRITICAL'?'critical':early(x)?'cue':'';
+   for(const v of [fmt(x.ts),'#'+x.seq,decimal(x.water_level_cm),decimal(x.distance_cm),x.rain_intensity+'%',x.drain_blocked?'Blocked':'Clear',buzzer(x),x.status])tr.insertCell().textContent=v;
  }
- const valid=rows.filter(x=>x.water_level_cm!=null);
- $('facts').textContent=rows.length+' readings · Peak '+(valid.length?decimal(Math.max(...valid.map(x=>x.water_level_cm)))+' cm':'—')+' · '+(rows.length-valid.length)+' echo faults';
- $('threshold').textContent=s?'Red dashed line · Critical at '+(s.height_cm*.7).toFixed(2).replace(/0$/,'')+' cm (current mount)':'';
- $('save').disabled=!s; draw();
+ $('facts').textContent=s?rows.length+' samples · Peak '+(stats.peak_cm==null?'—':decimal(stats.peak_cm)+' cm')+' · Early cues '+stats.early_samples+' · Critical '+stats.critical_samples+' · Echo faults '+stats.faults:'Waiting for samples';
+ $('save').disabled=!s;draw();
+}
+function download(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 $('save').onclick=()=>{
- const keys='seq height_cm distance_cm water_level_cm rain_adc rain_intensity is_raining drain_blocked alarm muted status'.split(' ');
- const lines=['source,received_utc,'+keys.join(','),...rows.map(x=>['usb',new Date(x.ts).toISOString(),...keys.map(k=>x[k])].join(','))];
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}));
- a.download='DrainWatch-'+('usb')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ const fields=[...keys,'muted'];
+ const lines=['source,received_utc,'+fields.join(',')+',early_cue',...rows.map(x=>[source,new Date(x.ts).toISOString(),...fields.map(k=>x[k]),early(x)].join(','))];
+ download(new Blob([lines.join('\r\n')],{type:'text/csv'}),'DrainWatch-'+source+'.csv');
 };
 
-let port,reader,stop=false,waiting=false,hadSession=false;
+let port,reader,stop=false,waiting=false,hadSession=false,muteTimer;
 const local=['localhost','127.0.0.1'].includes(location.hostname);
 const hosted=location.protocol==='https:'&&location.hostname.endsWith('.workers.dev');
-let key='',lastKey='',lastUpload=0,sending=false,relayController;
+let key='',lastKey='',lastUpload=-Infinity,relayController,proof=[],lastMatch=null;
+const info=msg=>$('msg').textContent=msg;
+const syncInfo=msg=>$('syncInfo').textContent=msg;
 $('bridge').hidden=!(local||hosted);
+$('cloudLink').hidden=$('bridge').hidden;
 function stopSync(){
- key='';relayController?.abort();lastKey='';lastUpload=0;
+ key='';relayController?.abort();relayController=null;lastKey='';lastUpload=-Infinity;
  $('token').value='';$('token').hidden=false;
- $('sync').textContent='Enable cloud sync';$('syncInfo').textContent='Sync off';
+ $('sync').textContent='Enable cloud sync';syncInfo('Sync off');
 }
 $('sync').onclick=()=>{
  if(key){stopSync();return}
  if(!port){info('Connect USB before enabling sync.');return}
  if($('token').value.trim().length<32){info('Enter your Worker write token (at least 32 characters).');return}
  key=$('token').value.trim();$('token').value='';$('token').hidden=true;
- $('sync').textContent='Stop cloud sync';$('syncInfo').textContent='Waiting for the next USB reading';info('');
+ $('sync').textContent='Stop cloud sync';syncInfo('Waiting for the next USB reading');info('');
 };
-async function relay(s){
- if(!key||sending)return;
- const change=s.status+':'+!!s.muted;
- if(Date.now()-lastUpload<(change===lastKey?15000:4000))return;
- const body={};
- for(const k of 'seq height_cm distance_cm water_level_cm rain_adc rain_intensity is_raining drain_blocked alarm status muted'.split(' '))body[k]=s[k];
- sending=true;lastUpload=Date.now();
+$('proof').onclick=()=>{
+ if(!proof.length)return;
+ const out={format:'DrainWatch-readback-v1',origin:location.origin,records:proof};
+ download(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),'DrainWatch-readback.json');
+};
+async function relay(body){
+ if(!key||relayController)return;
+ const change=[body.status,!!body.muted,body.is_raining,body.drain_blocked,early(body),body.alarm].join(':');
+ if(performance.now()-lastUpload<(change===lastKey?15000:4000))return;
+ lastUpload=performance.now();
  const c=relayController=new AbortController(),timer=setTimeout(()=>c.abort(),9000);
+ let committed=false;
  try{
-  const response=await fetch('/api/readings',{method:'POST',redirect:'error',signal:c.signal,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!key||relayController!==c)return;
-  if(response.status===201){lastKey=change;$('syncInfo').textContent='POST 201 · #'+s.seq+' · '+fmt(Date.now())+' MYT'}
-  else{if([401,403,503].includes(response.status))stopSync();$('syncInfo').textContent='POST '+response.status+' · Check token and Worker configuration'}
- }catch{if(key)$('syncInfo').textContent='Upload failed · retrying with the next current reading'}
- finally{clearTimeout(timer);sending=false}
+  const response=await fetch('/api/readings',{method:'POST',redirect:'error',signal:c.signal,
+    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(relayController!==c)return;
+  if(response.status!==201){
+    lastKey='';
+    if([401,403,503].includes(response.status))stopSync();
+    syncInfo('POST '+response.status+' · '+(response.status===422?'Check firmware fields and calibration':'Check token and Worker configuration'));
+    return;
+  }
+  committed=true;
+  const {ts}=await response.json();
+  if(relayController!==c)return;
+  syncInfo('POST 201 · #'+body.seq+' · Checking cloud history…');
+  // A receipt alone is insufficient. Compare the actual stored row with the transmitted fields.
+  const history=await fetch('/api/readings?limit=8',{cache:'no-store',redirect:'error',signal:c.signal});
+  if(!history.ok)throw Error();
+  const data=await history.json();
+  if(relayController!==c)return;
+  if(!Number.isSafeInteger(ts)||!data.rows.some(row=>row.ts===ts&&Object.keys(row).length===Object.keys(body).length+1&&
+       Object.keys(body).every(field=>row[field]===body[field])))throw Error();
+  lastKey=change;
+  const roundtrip_ms=Math.round(performance.now()-lastUpload);
+  lastMatch={...body,ts,roundtrip_ms};
+  proof.push(lastMatch);if(proof.length>5760)proof.shift();
+  $('proof').disabled=false;
+  syncInfo('POST 201 · #'+body.seq+' verified · '+fmt(ts)+' MYT · '+proof.length+' matched');
+ }catch{
+  if(relayController===c){
+   lastKey='';
+   syncInfo(committed?'POST 201 · Read-back not verified. Check history.':'Upload failed · retrying with a fresh reading');
+  }
+ }finally{clearTimeout(timer);if(relayController===c)relayController=null}
 }
-
-const info=msg=>$('msg').textContent=msg;
-const ok=s=>s&&['NORMAL','WATCH','WARNING','FLOOD_CRITICAL','SENSOR_FAULT'].includes(s.status)
- &&['rain_intensity','height_cm','seq','rain_adc'].every(k=>Number.isFinite(s[k]))
- &&['water_level_cm','distance_cm'].every(k=>s[k]===null||Number.isFinite(s[k]))
- &&['alarm','is_raining','drain_blocked'].every(k=>typeof s[k]==='boolean')
- && (s.muted===undefined||typeof s.muted==='boolean');
 function show(){
  rows=samples.slice(-Number($('limit').value));const s=rows.at(-1);
- const stale=s&&Date.now()-s.ts>12000;
+ const stale=s&&Date.now()-s.ts>gapMs;
  $('mode').textContent=port?stale?'USB · stale':s?'USB · receiving':'USB · connected':'USB · disconnected';
+ $('mode').classList.toggle('live',!!(port&&s&&!stale));
  render(!port?hadSession?'LOST':'USB':!s?'WAIT':stale?'STALE':s.status);
  $('silence').disabled=!port||!s?.alarm||s.muted!==false||waiting||stale;
- if(s?.muted)$('silence').textContent='Silenced';else $('silence').textContent=waiting?'Waiting…':'Silence alarm';
- if(!port||stale)$('alarm').textContent='';
- if(!s)$('plot').innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#597581" font-size="14">Waiting for real sensor readings</text>';
+ $('studioMute').disabled=$('silence').disabled;
+ $('silence').textContent=s?.muted?'Silenced':waiting?'Waiting…':'Silence alarm';
+ $('sync').disabled=!port;
 }
-$('limit').onchange=show;window.addEventListener('resize',show);
+$('limit').onchange=()=>{selected=null;show()};
 function accept(line){
- if(line==='DW:IDLE'){waiting=false;info('Alarm already clear.');show();return}
- if(line==='DW:MUTED'){waiting=false;info('Device confirmed. This alarm has been silenced.');show();return;}
- if(!line.startsWith('{'))return;
+ if(line==='DW:IDLE'||line==='DW:MUTED'){
+  waiting=false;clearTimeout(muteTimer);
+  info(line==='DW:IDLE'?'Alarm already clear.':'Device confirmed silence. The risk state is unchanged.');
+  show();return;
+ }
+ if(!line.startsWith('{')){
+  if(/^(raw|row)\s*[:=]?\s*\d+/i.test(line))info('Single raw value only. Open Device settings to inspect the firmware.');
+  return;
+ }
  let s;try{s=JSON.parse(line)}catch{return}
- if(!ok(s))return;
- if(!samples.length)info('');if(s.muted)waiting=false;
- if(!s.alarm&&samples.at(-1)?.muted)info('');
- relay(s);samples.push({...s,ts:Date.now()});if(samples.length>5760)samples.shift();
- show();
+ if(!s||typeof s!=='object')return;
+ const body={};
+ for(const k of [...keys,'muted'])if(Object.hasOwn(s,k))body[k]=s[k];
+ // USB v3.1 keeps a plausible echo outside the calibrated mount for diagnostics.
+ // Public history uses null for both distance and depth on a fault.
+ if(body.status==='SENSOR_FAULT'&&body.water_level_cm===null&&cm(body.distance_cm,20,4000)&&cm(body.height_cm,100,3500)&&body.distance_cm*10>body.height_cm*10+20){
+   body.distance_cm=null;
+ }
+ if(!valid(body)){info('Incomplete or inconsistent measurement. Check Device settings. No upload.');return}
+ const prev=samples.at(-1);
+ if(!prev||(!body.alarm&&prev.muted)||$('msg').textContent.startsWith('Incomplete'))info('');
+ if(body.muted){waiting=false;clearTimeout(muteTimer)}
+ samples.push({...body,ts:Date.now()});if(samples.length>5760)samples.shift();
+ relay(body);show();
 }
 $('refresh').onclick=async()=>{
  if(port){stop=true;await reader?.cancel().catch(()=>{});return}
  if(!navigator.serial||document.featurePolicy?.allowsFeature('serial')===false){
-  info('Please open this URL in desktop Chrome or Edge on the computer connected to your board.');return;
+  info('Open this URL in desktop Chrome or Edge on the computer connected to the board.');return;
  }
+ if(proof.length&&!confirm('A new connection clears the last session. Save evidence before reconnecting. Continue?'))return;
  $('refresh').disabled=true;info('');
  try{
   const chosen=await navigator.serial.requestPort();await chosen.open({baudRate:115200});
-  port=chosen;stop=false;hadSession=true;samples=[];reader=port.readable.getReader();
-  $('refresh').textContent='Disconnect';$('refresh').disabled=false;show();
+  port=chosen;stop=false;hadSession=true;samples=[];selected=null;
+  proof=[];lastMatch=null;$('proof').disabled=true;reader=port.readable.getReader();
+  $('refresh').textContent='Disconnect';$('refresh').disabled=false;syncInfo('Sync off');show();
   let buf='';const decoder=new TextDecoder();
   while(!stop){
    const {value,done}=await reader.read();if(done)break;
    const lines=(buf+decoder.decode(value,{stream:true})).split(/[\r\n]+/);
-   buf=lines.pop().slice(-4096);for(const l of lines)accept(l.trim());
+   buf=lines.pop().slice(-4096);for(const l of lines)if(!stop)accept(l.trim());
   }
- }catch(e){info(e.name==='NotFoundError'?'No device selected.':'Could not read the device. Close other serial monitors and open this page in desktop Chrome or Edge.')}
+ }catch(e){info(e.name==='NotFoundError'?'No device selected.':'Could not read the device. Close other serial monitors and use desktop Chrome or Edge.')}
  finally{
+  stopSync();clearTimeout(muteTimer);
   try{reader?.releaseLock()}catch{}reader=null;
-  try{await port?.close()}catch{}port=null;waiting=false;stopSync();
+  try{await port?.close()}catch{}port=null;waiting=false;
   $('refresh').textContent='Connect USB';$('refresh').disabled=false;show();
  }
 };
+$('studioMute').onclick=()=>$('silence').click();
 $('silence').onclick=async()=>{
  if($('silence').disabled)return;
  waiting=true;show();let writer;
  try{
   writer=port.writable.getWriter();
   await writer.write(new TextEncoder().encode('DW:MUTE\n'));
-  setTimeout(()=>{if(waiting){waiting=false;info('No confirmation from the board. Check the connection.');show()}},3000);
+  clearTimeout(muteTimer);
+  muteTimer=setTimeout(()=>{if(waiting){waiting=false;info('No confirmation from the board. Check the connection.');show()}},3000);
  }catch{waiting=false;info('Could not send the command.');show()}
  finally{writer?.releaseLock()}
 };
-show();setInterval(()=>{if(port)show()},1000);
-</script></html>
+show();setInterval(()=>{if(port&&rows.length&&viewState!=='STALE'&&Date.now()-rows.at(-1).ts>gapMs)show()},1000);
+
+// Local camera and microphone capture. Never capture the desktop, token input or raw serial feed.
+(()=>{
+ const video=$('camera'),canvas=$('stage'),ctx=canvas.getContext('2d');
+ const say=text=>$('recInfo').textContent=text;
+ const text=(v,x,y,size=24,c='#123645',weight=500,max=1100)=>{
+   ctx.fillStyle=c;ctx.font=weight+' '+size+'px Arial';ctx.fillText(v,x,y,max);
+ };
+ const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ let media,recorder,composite,chunks=[],loop,start,url;
+ function drawCamera(){
+   const s=rows.at(-1),live=!!(port&&s&&Date.now()-s.ts<=gapMs);
+   box(0,0,1280,720,'#eff6f6');box(0,0,1280,83,'#0a2d40');
+   text('DrainWatch',32,55,38,'#fff',700);
+   text('Drain 01   /   Urban flood warning',279,53,25,'#a9e8e3');
+   const secs=recorder?.state==='recording'?Math.floor((performance.now()-start)/1000):null;
+   text(secs==null?'PREVIEW':'REC   '+String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0'),1068,53,26,'#fff',700);
+   box(26,104,782,440,'#112c38');
+   if($('diagram').checked){
+     text('How one inlet reports a hazard',49,155,34,'#fff',700);
+     const steps=[['01   SENSE','Gap, rain plate and infrared beam'],['02   DECIDE','ESP8266 checks depth and drives D2'],['03   RELAY','USB → browser → HTTPS POST'],['04   STORE','Cloudflare Worker → SQLite'],['05   REVIEW','Dashboard polls every 5 seconds']];
+     steps.forEach(([a,b],i)=>{text(a,49,218+i*65,23,'#7ee6d4',700);text(b,244,218+i*65,26,'#fff')});
+   }else if(video.readyState>=2){
+     const scale=Math.min(782/video.videoWidth,440/video.videoHeight);
+     const w=scale*video.videoWidth,h=scale*video.videoHeight;
+     ctx.drawImage(video,26+(782-w)/2,104+(440-h)/2,w,h);
+   }
+   box(829,104,424,440,'#ffffff');
+   text(live?'USB   #'+s.seq+'   /   '+fmt(s.ts)+' MYT':'NO FRESH USB READING',851,143,21,'#38606f',600);
+   if(live){
+     text(s.status,851,189,30,describe[s.status][2],700);
+     text('Depth   '+decimal(s.water_level_cm)+' cm',851,244,36,'#006660',700);
+     text('Gap '+decimal(s.distance_cm)+' cm    /    H '+s.height_cm+' cm',851,283,21);
+     text('Wetness '+s.rain_intensity+'%   /   '+(s.drain_blocked?'Blocked':'Clear'),851,321,23);
+     text('Buzzer command   '+buzzer(s),851,360,22);
+     const H=s.height_cm,y=v=>490-v*100/H;
+     box(852,390,372,100,'#f1f7f7');box(852,y(H*.7),372,2,'#c54452');
+     ctx.strokeStyle='#007a70';ctx.lineWidth=4;ctx.beginPath();
+     let prev;
+     for(const r of rows.slice(-60)){
+       const x=1222-370*(s.ts-r.ts)/60000;
+       if(x<852||r.water_level_cm==null||r.height_cm!==H){prev=null;continue}
+       if(interrupted(prev,r))ctx.moveTo(x,y(r.water_level_cm));else ctx.lineTo(x,y(r.water_level_cm));
+       prev=r;
+     }
+     ctx.stroke();
+     if(s.water_level_cm!==null)box(1218,y(s.water_level_cm)-4,8,8,'#007a70');
+     text('Last minute    /    Red line at 70% of H',851,522,19);
+   }
+   box(26,563,1227,67,'#d3ece9');
+   const match=lastMatch;
+   text(match?'Cloud read-back   #'+match.seq+'   '+fmt(match.ts)+' MYT   /   '+decimal(match.water_level_cm)+' cm    '+match.status+'    D2 '+buzzer(match):'Cloud read-back   /   No matched record in this session',47,606,24,'#12414d',700,1170);
+   text('SDG 11.5    /    Earlier inspection of blocked drains and rising water near pedestrian routes',32,682,25,'#22445a',600);
+   loop=requestAnimationFrame(drawCamera);
+ }
+ function stopPreview(){
+   if(recorder?.state==='recording')recorder.stop();
+   cancelAnimationFrame(loop);
+   if(media)for(const track of media.getTracks())track.stop();
+   media=null;video.srcObject=null;canvas.hidden=true;
+   $('preview').disabled=false;$('off').disabled=$('record').disabled=$('end').disabled=true;
+ }
+ $('preview').onclick=async()=>{
+   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder||!canvas.captureStream){
+     say('Camera recording requires a supported desktop browser on HTTPS.');return;
+   }
+   $('preview').disabled=true;
+   try{
+     media=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:true});
+     for(const track of media.getTracks())track.onended=()=>{stopPreview();say('Media input stopped. Check the saved file.')};
+     video.srcObject=media;await video.play();
+     canvas.hidden=false;$('off').disabled=$('record').disabled=false;
+     drawCamera();say('Camera and microphone active. Keep this tab visible. Untick Show architecture for a live camera view.');
+   }catch{stopPreview();say('Cannot access camera and microphone. Check permissions or record with a second device.')}
+ };
+ $('off').onclick=()=>{stopPreview();say('Camera and microphone closed.')};
+ $('record').onclick=()=>{
+   if(!port||!rows.length||Date.now()-rows.at(-1).ts>gapMs){say('Connect USB and confirm fresh measurements before recording.');return}
+   try{
+     chunks=[];
+     composite=canvas.captureStream(24);
+     composite.addTrack(media.getAudioTracks()[0].clone());
+     const mimeType=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+     recorder=new MediaRecorder(composite,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:3500000});
+     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+     recorder.onerror=()=>say('Encoder error. Stop and review the file before continuing.');
+     recorder.onstop=()=>{
+       for(const t of composite.getTracks())t.stop();
+       const type=chunks[0]?.type||recorder.mimeType,blob=new Blob(chunks,{type});
+       chunks=[];recorder=null;
+       $('end').disabled=true;$('record').disabled=!media;$('off').disabled=!media;
+       if(!blob.size){say('No video was captured. Use a second device.');return}
+       if(url)URL.revokeObjectURL(url);
+       const link=$('videoSave');url=URL.createObjectURL(blob);
+       link.download='DrainWatch-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm');
+       link.href=url;link.hidden=false;link.click();
+       say('Recording stopped. Review audio, framing and read-back before publishing.'+(media?' Close camera when finished.':''));
+     };
+     start=performance.now();recorder.start(1000);
+     $('record').disabled=$('off').disabled=true;$('end').disabled=false;
+     say('Recording locally. Keep the tab visible and switch from the diagram to the live model.');
+   }catch{
+     composite?.getTracks().forEach(t=>t.stop());stopPreview();say('Recording failed. Use a second device.');
+   }
+ };
+ $('end').onclick=()=>{if(recorder?.state==='recording')recorder.stop()};
+ window.addEventListener('beforeunload',e=>{if(recorder?.state==='recording'){e.preventDefault();e.returnValue=''}});
+ window.addEventListener('pagehide',stopPreview);
+})();
+
+</script>
+</body></html>

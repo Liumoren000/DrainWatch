@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>DrainWatch · <!-- cloud -->Cloud history<!-- /cloud --><!-- usb -->USB station<!-- /usb --></title>
+<style>/* styles */</style>
+</head>
+<body>
+<header><nav>
+<div class="brand"><svg width="35" height="32" viewBox="0 0 36 32" fill="none" stroke="#6be0d4" stroke-width="3" aria-hidden="true"><path d="M1 10Q9 3 17 10T34 10M1 18Q9 11 17 18T34 18M1 26Q9 19 17 26T34 26"/></svg>DrainWatch</div>
+<div class="links">
+<!-- cloud --><a href="DrainWatch.html">USB station</a><!-- /cloud -->
+<!-- usb --><a href="usb.html" target="_blank" rel="noopener">Device settings</a><a id="cloudLink" href="./" target="_blank" rel="noopener">Cloud history</a><!-- /usb -->
+<span id="mode" role="status">Checking…</span></div>
+</nav></header>
+<main>
+<div class="row intro"><div><div class="eyebrow">DRAIN 01 &nbsp; / &nbsp; <!-- cloud -->CLOUD MONITOR<!-- /cloud --><!-- usb -->USB STATION<!-- /usb --></div>
+<h1>Inlet monitoring</h1><p id="time" class="sub">Waiting for readings</p></div>
+<div class="actions"><button id="refresh" class="primary"><!-- cloud -->Refresh<!-- /cloud --><!-- usb -->Connect USB<!-- /usb --></button>
+<button id="save" disabled>Download CSV ↓</button></div></div>
+<!-- cloud --><div id="scenarios" hidden><b>Simulation only · No cloud writes</b></div><!-- /cloud -->
+<!-- usb -->
+<div class="row panel" id="bridge" hidden><div><h2>Cloud gateway</h2><p id="syncInfo" role="status">Connect the board first. Sync is off.</p></div>
+<div class="actions"><input type="password" id="token" autocomplete="off" placeholder="Worker write token" aria-label="Worker write token" maxlength="512">
+<button id="sync">Enable cloud sync</button><button id="proof" disabled>Save evidence ↓</button></div></div>
+<p id="msg" role="status"></p>
+<!-- /usb -->
+<section class="row" id="alert" role="status"><div><h2 id="state">Checking station</h2><p id="advice"></p></div>
+<div class="actions"><strong id="alarm"></strong><!-- usb --><button id="silence" disabled>Silence alarm</button><!-- /usb --></div></section>
+<!-- cloud --><section id="empty" class="panel" hidden><h2>Bring this inlet online</h2>
+<ol><li><b>Connect the NodeMCU</b>Open the <a href="DrainWatch.html">USB station</a> in desktop Chrome or Edge on the connected computer.</li>
+<li><b>Start cloud sync</b>Check the serial readings. Enter the private write token on the station and enable sync.</li>
+<li><b>Match the sample</b>Look for a verified POST 201. This page checks every 5 seconds and shows the same sequence number.</li></ol></section><!-- /cloud -->
+<section class="metrics" aria-label="Latest measurements">
+<div class="panel"><h3>Water level</h3><b class="metric" id="level">—</b><small id="height">Depth above bottom</small></div>
+<div class="panel"><h3>Gap to surface</h3><b class="metric" id="gap">—</b><small id="echo">Ultrasonic echo</small></div>
+<div class="panel"><h3>Plate wetness</h3><b class="metric" id="wet">—</b><small id="adc">A0 · Relative wetness</small></div>
+<div class="panel"><h3>Drain inlet</h3><b class="metric" id="ir">—</b><small id="beam">D1 · Infrared sensor</small></div>
+</section>
+<article class="panel">
+<div class="row"><h2>Water level <small>· cm</small></h2><select id="limit" aria-label="Number of recent readings"><option value="30">Last 30 readings</option><option value="120" selected>Last 120 readings</option><option value="480">Last 480 readings</option><option value="5760">All retained readings</option></select></div>
+<div id="legend"><span>Depth</span><span id="threshold">Critical</span><span>Wet plate + blocked below warning level</span></div>
+<svg id="plot" role="img" aria-label="Water depth over receipt time with a critical threshold and early inspection cues"></svg>
+<div id="inspectBox" hidden><label for="inspect">Inspect sample</label><input type="range" min="0" max="0" id="inspect"><output id="sample" for="inspect"></output><button id="latest">Latest</button></div>
+<div id="facts">Waiting for samples</div>
+<details><summary>How to interpret this window</summary>
+<p>Depth warning starts at 40% of mounting height. Amber diamonds mark earlier inspection cues when the plate is wet and the IR beam is blocked below that level. A cue is one reading, not a confirmed blockage or a distinct incident. Receipt counts depend on upload frequency.</p>
+<p>Critical depth starts at 70% and releases below 64%. Echo loss holds the previous alarm decision. Silence affects the buzzer output only. Its command does not prove sound. Gaps, resets and changes of mount interrupt the depth line. Wetness is a relative index, not a rainfall rate.</p></details>
+</article>
+<!-- usb -->
+<details class="panel" id="studio"><summary>Record a live demonstration</summary>
+<p>Use a camera pointed at the physical model and a microphone. Only the camera, microphone, diagram and station measurements enter the recording. The video stays in this browser until you save it. Get consent from everyone in view or within earshot.</p>
+<div class="actions"><button id="preview">Start camera &amp; mic</button><button id="record" class="primary" disabled>Start recording</button><button id="studioMute" disabled>Silence alarm</button><button id="end" disabled>Stop &amp; save</button><button id="off" disabled>Close camera</button>
+<label><input id="diagram" type="checkbox" checked> Show architecture</label></div>
+<p id="recInfo" role="status">Start with the diagram. Untick it to reveal the model. Verify cloud sync and test audio before filming.</p>
+<video id="camera" playsinline muted hidden></video><canvas hidden width="1280" height="720" id="stage"></canvas>
+<a hidden id="videoSave" download>Save the last recording again</a></details>
+<!-- /usb -->
+<article class="panel"><div class="row"><h2>Recent readings</h2><small>Malaysia time · UTC+8</small></div>
+<div class="table" tabindex="0" aria-label="Last eight readings"><table><thead><tr><th>Received</th><th>Seq</th><th>Level (cm)</th><th>Gap (cm)</th><th>Wetness</th><th>Inlet</th><th>Buzzer</th><th>State</th></tr></thead><tbody id="log"></tbody></table></div></article>
+<footer>DrainWatch · CPC357 · SDG 11 &nbsp; | &nbsp; Educational prototype for supervised testing. Check conditions on site.</footer>
+</main>
+<script>
+'use strict';
+/* app */
+</script>
+</body></html>

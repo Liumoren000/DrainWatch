@@ -1,10 +1,9 @@
 {
   "name": "flash",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Build-time dependencies for the offline USB installer",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "esbuild entry.js --bundle --format=iife --target=chrome110 --minify --outfile=bundle.js"
   },
   "keywords": [],
   "author": "",
@@ -13,5 +12,6 @@
   "dependencies": {
     "esbuild": "0.28.2",
     "esptool-js": "0.8.0"
-  }
+  },
+  "private": true
 }

@@ -1,3 +1,4 @@
+import {int, valid, summarise} from './telemetry.js';
 import { DurableObject } from 'cloudflare:workers';
 
 function json(value,status=200) {
@@ -21,26 +22,8 @@ export class Station extends DurableObject {
   history(n) {
     const rows=this.sql.exec('SELECT ts, body FROM samples ORDER BY id DESC LIMIT ?',n).toArray().reverse()
       .map(row=>({...JSON.parse(row.body),ts:row.ts}));
-    const levels=rows.filter(x=>x.water_level_cm!==null);
-    return {rows,peak_cm:levels.length?Math.max(...levels.map(x=>x.water_level_cm)):null,
-      faults:rows.length-levels.length,server_ms:Date.now()};
+    return {rows,...summarise(rows),server_ms:Date.now()};
   }
-}
-
-const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
-const cm=(n,a,b)=>typeof n==='number'&&int(n*10,a,b);
-const keys='seq height_cm distance_cm water_level_cm rain_adc rain_intensity is_raining drain_blocked alarm status'.split(' ');
-function valid(s) {
-  if(!s||typeof s!=='object'||Object.keys(s).length!==keys.length+Number(Object.hasOwn(s,"muted"))||keys.some(k=>!Object.hasOwn(s,k))) return false;
-  const {seq,height_cm:h,distance_cm:d,water_level_cm:l,rain_adc:adc,rain_intensity:r,
-    is_raining:wet,drain_blocked:b,alarm,status}=s;
-  if(!int(seq,0,4294967295)||!cm(h,100,3500)||!int(adc,0,1024)||!int(r,0,100)||
-     wet!==(r>=15)||typeof b!=='boolean'||typeof alarm!=='boolean') return false;
-  if(Object.hasOwn(s,'muted')&&(typeof s.muted!=='boolean'||(s.muted&&!alarm)))return false;
-  if(d===null) return l===null&&status==='SENSOR_FAULT';
-  if(!cm(d,20,h*10+20)||!cm(l,0,h*10)||l*10!==Math.max(0,h*10-d*10)) return false;
-  if(alarm ? l*10*100<h*10*64 : l*10*100>=h*10*70) return false;
-  return status===(alarm?'FLOOD_CRITICAL':l*10*100>=h*10*40||(wet&&b)?'WARNING':wet||b?'WATCH':'NORMAL');
 }
 
 export default {

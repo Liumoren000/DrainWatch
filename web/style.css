@@ -1,0 +1,40 @@
+:root{color-scheme:light;--ink:#102f40;--ocean:#005f61;--muted:#4b6573;--line:#d7e3e6}
+*{box-sizing:border-box}body{margin:0;background:#f0f5f6;color:var(--ink);font:15px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}main,nav{width:min(1170px,93%);margin:auto}
+header{background:#0a2d40;color:#fff}nav,.row,.links,.actions,.brand,#legend,#scenarios,#inspectBox{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+nav,.row{justify-content:space-between}nav{padding:14px 0}.brand{font-weight:bold;font-size:22px;letter-spacing:-.8px}
+a{color:var(--ocean);text-underline-offset:3px}nav a{color:white;font-size:14px;text-decoration:none}nav a:hover{text-decoration:underline}
+.links{gap:20px}#mode,.tag{background:#21495b;border-radius:5px;padding:5px 10px;font-size:13px}
+#mode.live{background:#15534f;color:#a5f3de}#mode.sim{background:#604511;color:#ffefbc}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,33px);letter-spacing:-1px;line-height:1.22;margin:3px 0 5px}h2{font-size:18px;letter-spacing:-.35px}h3{font-size:14px;color:var(--muted)}
+button,input,select{border-radius:7px;font:inherit;font-size:14px;color:inherit;min-width:0;max-width:100%}
+button,select,input[type=password]{background:white;border:1px solid #b5cbd1;padding:9px 13px}button,select,summary,input[type=range]{cursor:pointer}
+button{font-weight:600}button.primary,button.on,button:hover:not(:disabled){background:var(--ocean);color:#fff;border-color:var(--ocean)}
+button.primary:hover:not(:disabled){background:#07444a}button:disabled{opacity:.56;cursor:default}
+:focus-visible{outline:3px solid #cd7208;outline-offset:2px}input{accent-color:var(--ocean)}
+.intro{margin:22px 0 16px}.eyebrow{font-size:12px;color:var(--ocean);letter-spacing:1.7px;font-weight:700}
+.sub,small,#syncInfo,.panel p,details{font-size:14px;color:var(--muted);font-weight:400;letter-spacing:0}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:19px;min-width:0}
+#bridge,#scenarios,#empty,#msg:not(:empty){margin:0 0 14px}#bridge h2{font-size:16px}#msg:not(:empty){color:#704009}
+#alert{background:var(--wash,#e0eaed);border-left:5px solid var(--tone,#255261);padding:15px 19px;border-radius:7px;margin-bottom:14px}
+#state{color:var(--tone);font-size:19px;margin-bottom:3px}#silence:enabled{background:#9e2337;color:white;border-color:#9e2337}
+.metrics,ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.metric{display:block;font-size:31px;letter-spacing:-.8px;margin:4px 0}.metric i{font-size:17px;font-weight:400;font-style:normal}
+ol{grid-template-columns:repeat(3,minmax(0,1fr));padding-left:18px;margin:10px 0 0;gap:34px;color:var(--muted);font-size:14px}li b{display:block;color:var(--ink);margin-bottom:4px}
+article,#studio{margin-top:14px}#plot{width:100%;display:block;margin:5px 0}
+#facts,#legend,#inspectBox{font-size:13px;color:#435e6d}#legend{gap:6px 20px;margin:10px 0}
+#legend span:before{content:'';display:inline-block;width:18px;border-top:3px solid #007b78;vertical-align:middle;margin-right:6px}
+#legend #threshold:before{border-top:2px dashed #ca3451}#legend span:last-child:before{height:9px;width:9px;border:0;background:#c36500;transform:rotate(45deg)}
+#inspectBox{background:#f1f7f7;padding:7px 10px;border-radius:6px}#inspect{flex:1;min-width:90px}#latest{font-size:12px;padding:5px 10px}
+#facts{margin:11px 0;line-height:1.8;font-weight:600}
+.table{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:14px}
+td,th{padding:10px;border-top:1px solid #e2e9ec}th{color:#476270;background:#f5f8f9}tr.critical{color:#962138;background:#fff3f2}tr.cue{color:#82410a;background:#fff7e7}
+summary{font-weight:600;color:var(--ocean)}details p{margin:9px 0}#stage{display:block;width:100%;border-radius:7px}#videoSave{display:inline-block;margin:10px 0}
+footer{margin:22px auto;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:800px){
+.metrics{grid-template-columns:1fr 1fr;gap:8px}.panel{padding:14px}.metric{font-size:25px}nav .links{gap:12px}
+.sub,small,#syncInfo{font-size:13px}ol{grid-template-columns:1fr;gap:12px}.intro{margin-top:16px}#sample{width:100%;order:3}
+}
+@media(max-width:440px){
+body{font-size:14px}button,select,input[type=password]{padding:9px 11px;font-size:13px}.row,.actions{gap:8px}.brand{font-size:20px}
+.metrics .panel{padding:12px}.metric{font-size:23px}h3{font-size:13px}#legend{font-size:12px}nav .links{gap:10px}nav a,#mode{font-size:12px}#alert{padding:12px}
+}

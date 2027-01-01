@@ -9,3 +9,8 @@ secrets.h
 .DS_Store
 .vscode/
 __pycache__/
+
+diagnostics/installer/bundle.js
+*.mp4
+*.webm
+DrainWatch-readback*.json

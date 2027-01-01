@@ -1,10 +1,46 @@
-13 firmware records verified, peak 35 cm, 2 faults
-✔ Device JSON to local Worker and SQLite (9363.168322ms)
-ℹ tests 1
-ℹ pass 1
-ℹ fail 0
-USB v3.1 firmware build (NodeMCU v2)
-RAM:   [====      ]  35.1% (used 28720 bytes from 81920 bytes)
-Flash: [===       ]  26.0% (used 271351 bytes from 1044464 bytes)
-========================= [SUCCESS] Took 3.12 seconds =========================
-Simulated USB transport: gateway POST body and acknowledgement, manual silence and automatic re-arm passed. Physical tests and production deployment pending.
+DrainWatch verification record
+Run date: 1 January 2027 UTC. Default 500 mm profile.
+Node 24.22.3 | Wrangler 4.177.0 | g++ 14.2.0 | PlatformIO 6.2.0
+Python 3.12 | Playwright 1.62.0 | Chromium 156
+
+1. npm ci, python3 tools/build_web.py --check, npm test
+PASS  Four test groups. The direct firmware logic emitted 13 records.
+      Local SQLite returned identical ordered observations. Peak 35.0 cm, two faults.
+      Rejections covered invalid token, depth/state conflict, non-permitted fields,
+      content type, method and out-of-range history limits.
+PASS  USB sketch compiled on host stubs. 13 input frames, simulated clock,
+      echo pulses, digital/analogue inputs, EEPROM, D2 tone calls and serial I/O.
+      Startup, trial, mute, retained alarm and re-arm assertions passed.
+PASS  Receipt-window analytics for empty, fault-only and mixed windows.
+PASS  3,401 heights x 3 thresholds x 3 offsets x 2 alarm states = 61,218 cases
+      in the API validator, with the wet-flag contradiction also checked per case.
+
+2. python3 tests/browser.py
+PASS  Temporary local Wrangler instance. Seven simulation controls wrote zero rows.
+      A bad key produced 401. After correction the USB bridge sent 13 sketch rows
+      through a virtual serial stream. All 13 matched GET results by fields and ts.
+      Peak 35.0 cm, 1 early cue, 3 critical, 3 echo faults, 3 muted observations.
+      The muted count overlaps the state counts. Frame 9 had a 52.1 cm diagnostic
+      gap and null depth. The gateway stored a null pair with SENSOR_FAULT.
+      CSV and JSON exports, history inspection, disconnect, stale and offline states
+      passed. Checked viewport widths of 320, 375, 768 and 1280 CSS pixels.
+      Recording smoke test with virtual media produced 1280 x 720 video and audio.
+      The test bypasses upload cooldown inside its own test tab. No latency claim.
+
+3. pio run -d diagnostics, pio run, optional installer build (README)
+PASS  USB v3.1 NodeMCU build: 28,720 bytes RAM, 271,351 bytes program flash.
+      USB image SHA-256: 47bcb714700dfbbe3c7775069f0df409dd425055fd9d11add0260bd1fa16e4a6
+      Embedded flash image matches the compiled USB binary.
+PASS  Direct Wi-Fi sketch with no private header: 28,616 bytes RAM,
+      272,127 bytes program flash. Physical Wi-Fi and TLS delivery not tested.
+
+4. Deployed station checks at 15:12 UTC
+PASS  Root dashboard, USB station, raw monitor and installer returned 200 after
+      redirects. Response bodies matched the locally tested public files.
+      Empty GET 200, limits 0 and 5761 returned 400. A missing token returned
+      401. An authenticated empty object returned 422. No production test rows.
+      The live feed is independent of the synthetic browser test.
+
+Scope: these are software and endpoint checks. Use an actual mounted device,
+a measured reference, a verified cloud receipt and a witnessed alarm for
+physical validation. Do not interpret these figures as sensor accuracy.
